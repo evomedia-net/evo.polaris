@@ -73,3 +73,29 @@ export function mountEvomediaChrome(hostname = window.location.hostname) {
   document.body.prepend(bar);
   return true;
 }
+
+// "Support this project" (Kelly, 2026-12-04). One quiet link in the footer,
+// to the one support page for all of evomedia.net's accessibility apps, and
+// never more than that: nothing pops up, nothing asks twice.
+//
+// It lives here, not in index.html, for the same reason the strip does, and
+// for one more. The Play and App Store apps carry this page inside them and
+// serve it from localhost, so this no-ops there: outside the US, a store can
+// reject a for-profit app for a tip link that skips its own payments. A fork
+// gets nothing either.
+export const SUPPORT_URL = 'https://evomedia.net/support.html';
+
+export function mountSupportLink(hostname = window.location.hostname, doc = document) {
+  if (!isEvomedia(hostname)) return false;
+  if (doc.getElementById('supportLink')) return true;
+  const line = doc.querySelector('footer.foot p');
+  if (!line) return false;
+  const a = doc.createElement('a');
+  a.id = 'supportLink';
+  a.href = SUPPORT_URL;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.textContent = 'Support this project';
+  line.append(' ', a, '.');
+  return true;
+}

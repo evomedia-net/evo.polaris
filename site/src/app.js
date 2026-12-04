@@ -20,7 +20,7 @@ import {
 } from './skyview.js';
 // Site chrome, not app: mounts only on evomedia.net and no-ops anywhere else.
 // Delete this import and evomedia-chrome.js to strip the branding entirely.
-import { mountEvomediaChrome } from './evomedia-chrome.js';
+import { mountEvomediaChrome, mountSupportLink } from './evomedia-chrome.js';
 // How long the app was actually used. One page means the access log cannot
 // say; this reports elapsed seconds to our own origin and nothing else, and
 // stays silent for anyone sending Do Not Track or Global Privacy Control.
@@ -1737,6 +1737,7 @@ $('speakBtn').onclick = () => {
 
 async function boot() {
   mountEvomediaChrome();
+  mountSupportLink();
   startDwellBeacon();
   applyAppearance();
   try {
