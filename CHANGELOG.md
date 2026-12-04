@@ -8,6 +8,8 @@ and the release moves them under its version.
 
 ## Unreleased
 
+## v0.0.1.0.75 - 2026-12-04
+
 ### Added
 
 - **site:** one quiet "Support this project" link in the footer, to evomedia.net/support.html, on polaris.evomedia.net only and never in the store apps ([#303](https://github.com/evomedia-net/evo.polaris/pull/303))
