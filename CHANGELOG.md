@@ -8,6 +8,8 @@ and the release moves them under its version.
 
 ## Unreleased
 
+## v0.0.1.0.76 - 2026-12-08
+
 ### Changed
 
 - **privacy:** the altitude lookup is gone, so the app never sends your position anywhere: GPS fills in the altitude, and for typed coordinates a link to whatismyelevation.com sits beside the box, which is fine left blank ([#305](https://github.com/evomedia-net/evo.polaris/pull/305))
