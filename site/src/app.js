@@ -50,7 +50,7 @@ import {
 } from './moon.js';
 import { planetPositions, describePlanets, PLANET_NAMES, ringOpening } from './planets.js';
 import { spokenBriefing } from './briefing.js';
-import { resolveCoordinate, hemisphereFor, validate, formPosition, isSouthernZone, formatCoordinate } from './coords.js';
+import { resolveCoordinate, hemisphereFor, validate, isSouthernZone, formatCoordinate } from './coords.js';
 import { VERSION } from './version.js';
 import { nextAnnouncement } from './announce.js';
 import { createNorthAnchor } from './compass.js';
@@ -1127,45 +1127,12 @@ $('manualToggle').onclick = () => {
       + 'or use the location button above.';
 };
 
-// Altitude lookup. Deliberately a button rather than automatic: it is the only
-// network call the app can make, and it carries the user's coordinates to a
-// third party, so it happens when they ask and not before.
-//
-// It is a convenience, not an accuracy fix -- see the note it prints. The point
-// is to spare anyone having to go and find their elevation and type it in.
-$('lookupAlt').onclick = async () => {
-  // Signed by the buttons, as Apply does. Read straight from the boxes, a
-  // West longitude went out as East and came back as the Tibetan Plateau
-  // (#183).
-  const { ok, lat, lon } = formPosition($('inLat').value, latHemi, $('inLon').value, lonHemi);
-  const note = $('lookupAltNote');
-  if (!ok) {
-    note.textContent = 'Fill in a latitude from 0 to 90 and a longitude from 0 to 180 first.';
-    return;
-  }
-  note.textContent = 'Looking up the ground elevation…';
-  try {
-    const res = await fetch(
-      'https://api.open-meteo.com/v1/elevation' +
-      `?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}`,
-      { mode: 'cors' },
-    );
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const metres = Array.isArray(data.elevation) ? data.elevation[0] : null;
-    if (!Number.isFinite(metres)) throw new Error('no elevation in response');
-
-    $('inAlt').value = Math.round(metres);
-    note.textContent =
-      `Ground elevation about ${Math.round(metres)} m. For what it is worth, ` +
-      'altitude shifts the magnetic declination by under 0.01° even at 3000 m, ' +
-      'so this barely moves the numbers — it just saves you looking it up.';
-  } catch (err) {
-    note.textContent =
-      `Could not reach the elevation service (${err.message}). Leave it blank — ` +
-      'altitude changes the result by under 0.01°, so sea level is fine.';
-  }
-};
+// No altitude lookup (#305). There used to be a button that sent the typed
+// latitude and longitude to Open-Meteo for the ground elevation. It was the
+// one request that carried the user's position off the device, and it bought
+// under 0.01° of declination: GPS already reports altitude, a GPS or map app
+// shows it for anyone typing coordinates in, and a blank box is sea level.
+// So nothing about where you are leaves the device at all now.
 
 /**
  * WCAG MODE NAMES THE FIELD IN CODE AS WELL AS IN WORDS (#218, 3.3.1). The

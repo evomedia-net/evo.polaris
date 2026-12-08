@@ -18,10 +18,10 @@
 // user-agent from having served the page; this adds one integer to that and
 // stops.
 //
-// The README's "the only request this app ever makes" was about carrying your
-// coordinates to Open-Meteo, and that is still a button you press. This is a
-// different kind of thing and the README now says so rather than leaving the
-// older sentence to quietly become untrue.
+// The README's "the only request this app ever makes" was once about carrying
+// your coordinates to Open-Meteo. That lookup is gone, so no request carries
+// your position anywhere; this one is a different kind of thing, and the
+// README says so rather than leaving an older sentence to quietly go untrue.
 //
 // IT IS OFF FOR ANYONE WHO HAS ASKED NOT TO BE MEASURED. Do Not Track and
 // Global Privacy Control are both honoured. They cost one line each and an app

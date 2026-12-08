@@ -24,7 +24,7 @@ const code = readdirSync(srcDir).filter((f) => f.endsWith('.js'))
 test('every outside service the code asks for something is named on the page', () => {
   // fetch(...) to an absolute URL is the only way the app leaves its own origin.
   const hosts = new Set([...code.matchAll(/fetch(?:Fn)?\(\s*'https:\/\/([a-z0-9.-]+)\//g)].map((m) => m[1]));
-  assert.ok(hosts.size >= 2, `found only ${[...hosts].join(', ')}`);
+  assert.ok(hosts.size >= 1, `found only ${[...hosts].join(', ')}`);
   for (const h of hosts) {
     const name = h.replace(/^api\./, '');
     assert.ok(page.includes(name), `the code asks ${h}, and the privacy page does not say so`);
@@ -33,8 +33,8 @@ test('every outside service the code asks for something is named on the page', (
 
 test('it says the position stays on the device, and when it does not', () => {
   assert.match(page, /Your position stays on your device/);
-  assert.match(page, /Only when you press the button that looks up your ground elevation/);
-  assert.match(code, /api\.open-meteo\.com\/v1\/elevation/, 'the elevation lookup is where the page says');
+  assert.match(page, /It is not sent to us or to anyone else\./);
+  assert.ok(!/open-meteo\.com\/v1/.test(code), 'the code asks Open-Meteo, and the page says position is never sent');
 });
 
 test('the usage-time report is described as the code sends it', () => {

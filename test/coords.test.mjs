@@ -116,16 +116,10 @@ test('the form describes a signed position, with the sign from the buttons', () 
   assert.equal(formPosition('32.8', 'N', '181', 'W').ok, false, 'longitude past the date line');
 });
 
-test('the altitude lookup asks about that signed position, not the bare boxes', () => {
+test('nothing sends the typed position anywhere: the altitude lookup is gone', () => {
   const app = readFileSync(fileURLToPath(new URL('../site/src/app.js', import.meta.url)), 'utf8');
-  const start = app.indexOf("$('lookupAlt').onclick");
-  assert.ok(start > 0, 'the lookup handler is gone');
-  const handler = app.slice(start, app.indexOf('\n};', start));
-  assert.match(handler, /formPosition\(\$\('inLat'\)\.value, latHemi, \$\('inLon'\)\.value, lonHemi\)/,
-    'the lookup must sign the boxes with the buttons');
-  assert.ok(!/parseFloat\(\$\('in(Lat|Lon)'\)/.test(handler),
-    'reading a box on its own drops its hemisphere');
-  assert.match(handler, /latitude=\$\{encodeURIComponent\(lat\)\}&longitude=\$\{encodeURIComponent\(lon\)\}/);
+  assert.ok(!app.includes("$('lookupAlt')"), 'the elevation button is back');
+  assert.ok(!/open-meteo/i.test(app.replace(/^\s*\/\/.*$/gm, '')), 'the code asks Open-Meteo again');
 });
 
 test('a readout never puts a minus sign in front of a hemisphere (#300)', () => {
