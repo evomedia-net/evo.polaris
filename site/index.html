@@ -145,9 +145,11 @@
         <input id="inAlt" type="number" step="1" inputmode="decimal" placeholder="26">
       </label>
       <p class="hint" id="prefillNote"></p>
-      <button id="lookupAlt" class="big-btn ghost">Look up altitude for me</button>
-      <p class="hint" id="lookupAltNote">Sends only these coordinates to
-        open-meteo.com. The only other thing that leaves this device is a
+      <p class="hint" id="altNote">Leave the altitude blank for sea level: it
+        moves the numbers by under 0.01°. To fill it in, your GPS or map app
+        usually shows it, or <a href="https://whatismyelevation.com/" target="_blank"
+        rel="noopener">whatismyelevation.com</a> finds it in your browser (use the metres).
+        Your position never leaves this device. The only thing that does is a
         request to api.wheretheiss.at for where the space station is — it is
         sent timestamps and nothing about you, and nothing else in this app
         touches the network at all.</p>

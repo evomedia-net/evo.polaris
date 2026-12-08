@@ -132,17 +132,22 @@ compass, and the service worker that makes it work offline are all
 secure-context APIs. Over plain http:// they fail silently and the GPS button
 appears to do nothing. localhost is exempt, which is why npm run serve works.
 
-The one network call
-~~~~~~~~~~~~~~~~~~~~
+What leaves the device
+~~~~~~~~~~~~~~~~~~~~~~
 
-Typing coordinates in by hand leaves altitude to find, so there is a button that
-looks it up from Open-Meteo (https://open-meteo.com/) — no key, no account.
+Your position never does. GPS reports altitude along with latitude and
+longitude, so "Use my location" fills in all three on the device. Typing
+coordinates in by hand leaves the altitude box to you: a GPS or map app
+usually shows it, the app links
+whatismyelevation.com (https://whatismyelevation.com/) beside the box, and a
+blank box means sea level. There used to be a button that sent the typed
+coordinates to Open-Meteo for the elevation; it was the one request that took
+your coordinates to someone else, for under 0.01° of declination, so it is
+gone.
 
-It is a button and not an automatic lookup because it is the only request that
-leaves your coordinates with someone else. That should be a thing you
-choose, not a thing that happens.
-
-The app makes one other request, and it is a different kind of thing. When you
+The ISS position comes from wheretheiss.at, and that request carries
+timestamps and nothing about you. The website makes one other request, and it
+is a different kind of thing. When you
 leave the page it reports how many seconds you were here to this site's own
 server — a single integer, no identifier, no cookie, nothing written to
 storage, no coordinates, and nothing to a third party. The server already knows
@@ -166,11 +171,9 @@ polaris.evomedia.net/privacy.html (https://polaris.evomedia.net/privacy.html),
 and test/privacy-page.test.mjs fails if the code starts asking anything the
 page does not name.
 
-It is also honestly a convenience rather than an accuracy fix: altitude shifts
+Altitude is honestly a convenience rather than an accuracy fix: it shifts
 magnetic declination by under 0.01° even at 3000 m, against a good polar
-alignment of about 0.1°. Leaving it at sea level costs you nothing. The reason
-it is worth having is that nobody should have to go and look up their own
-elevation and type it in.
+alignment of about 0.1°. Leaving it at sea level costs you nothing.
 
 Deploying
 ~~~~~~~~~

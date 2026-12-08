@@ -7,7 +7,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy — evo.polaris — evomedia.net</title>
-<meta name="description" content="What evo.polaris sends, to whom, and when: your position stays on your device; two optional lookups; no accounts, no cookies, no ads.">
+<meta name="description" content="What evo.polaris sends, to whom, and when: your position stays on your device; one lookup, for the space station; no accounts, no cookies, no ads.">
 <link rel="canonical" href="https://polaris.evomedia.net/privacy.html">
 <meta name="color-scheme" content="dark light">
 <style>
@@ -51,12 +51,12 @@
 <main>
   <a class="back" href="./">Back to evo.polaris</a>
   <h1>Privacy</h1>
-  <p class="lede">evo.polaris, at polaris.evomedia.net and in the Google Play and App Store apps. Last updated 12 October 2026.</p>
+  <p class="lede">evo.polaris, at polaris.evomedia.net and in the Google Play and App Store apps. Last updated 8 December 2026: the app no longer looks up your ground elevation from Open-Meteo, so your position is never sent anywhere.</p>
 
-  <p><strong>In short:</strong> there are no accounts, no cookies, no advertising and no third-party analytics. Your position stays on your device. The app asks two outside services for something only when a feature needs it, and it tells you which, here and in the code.</p>
+  <p><strong>In short:</strong> there are no accounts, no cookies, no advertising and no third-party analytics. Your position stays on your device. The app asks one outside service for something, only when a feature needs it, and never sends it anything about you. It says which, here and in the code.</p>
 
   <h2>Your position</h2>
-  <p>If you allow it, your device tells the app where you are. The app uses that position on your device to work out where the stars, the Moon, the planets and the pole are, and the magnetic declination for where you stand. It is not sent to us or to anyone else, with one exception you start yourself: the elevation button, below.</p>
+  <p>If you allow it, your device tells the app where you are. The app uses that position on your device to work out where the stars, the Moon, the planets and the pole are, and the magnetic declination for where you stand. It is not sent to us or to anyone else.</p>
   <p>The compass and motion sensors are read the same way: on your device, to turn the sky with your phone, and nowhere else.</p>
 
   <h2>What the app asks other services for</h2>
@@ -65,11 +65,6 @@
     <thead><tr><th scope="col">Service</th><th scope="col">When</th><th scope="col">What it is sent</th></tr></thead>
     <tbody>
       <tr>
-        <td><a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a></td>
-        <td>Only when you press the button that looks up your ground elevation.</td>
-        <td>The latitude and longitude in the location boxes, to return the elevation there.</td>
-      </tr>
-      <tr>
         <td><a href="https://wheretheiss.at/" rel="noopener">wheretheiss.at</a></td>
         <td>When the sky view or the Find the ISS button needs the space station's position.</td>
         <td>Nothing about you: the request asks where the ISS is at a list of times.</td>
@@ -77,7 +72,7 @@
     </tbody>
   </table>
   </div>
-  <p>Like any website, each service sees the network address the request comes from. Their own privacy terms apply to what they do with it.</p>
+  <p>Like any website, the service sees the network address the request comes from. Their own privacy terms apply to what they do with it.</p>
 
   <h2>What stays on your device</h2>
   <p>Your settings, such as text size, Night Mode, WCAG Mode, which layers are shown and the location you last used, typed in or from your device, are kept in your browser's or the app's own storage on your device, so they are still there next time. They are never sent anywhere. Clearing the site's data, or uninstalling the app, removes them.</p>
@@ -87,7 +82,7 @@
   <p>We use these logs to see whether the app is used, and nothing is sold or shared.</p>
 
   <h2>The Google Play and App Store apps</h2>
-  <p>The apps carry the whole website inside them and run it from your phone, so they work with no signal at all. They make no request to our server: the usage-time report has nowhere to go and sends nothing, and the only requests that leave your phone are the two in the table above, when you use those features. The Documentation button opens docs.evomedia.net in your browser, which is an ordinary website visit.</p>
+  <p>The apps carry the whole website inside them and run it from your phone, so they work with no signal at all. They make no request to our server: the usage-time report has nowhere to go and sends nothing, and the only requests that leave your phone are the two in the table above, when you use those features. The Documentation button opens docs.evomedia.net in your browser, which is an ordinary website visit, and so does the whatismyelevation.com link beside the altitude box: the app sends it nothing, and what you look up there is between you and that site.</p>
 
   <h2>Who we are, and asking us</h2>
   <p>evo.polaris is made by Kelly Michels and published by Evomedia.net LLC. It is free and open source; everything above can be checked in <a href="https://github.com/evomedia-net/evo.polaris" rel="noopener">the source code on GitHub</a>. For any question about this page, email <a href="mailto:dev@evomedia.net">dev@evomedia.net</a>.</p>

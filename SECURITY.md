@@ -11,12 +11,9 @@ What follows is particular to evo.polaris.
 
 evo.polaris is a static web app: no accounts, no sign-in, and no server side of
 its own. Everything it works out, it works out on the device, and it keeps
-working with no signal at all. Three requests can leave the device, and they
+working with no signal at all. Two requests can leave the device, and they
 are listed here so that a report can say *it sends more than this*:
 
-- **The altitude lookup**, and only when you press *Look up altitude for me*:
-  the latitude and longitude you entered go to
-  [Open-Meteo](https://open-meteo.com/)'s elevation service.
 - **The International Space Station**: its position comes from
   [wheretheiss.at](https://wheretheiss.at/). What is sent is timestamps —
   nothing about you, and nothing about where you are.
@@ -26,7 +23,7 @@ are listed here so that a report can say *it sends more than this*:
   Track or Global Privacy Control is on, and it cannot be sent offline.
 
 The position you give the app is kept in that browser's own storage, so the app
-opens where you left it, and goes nowhere except the altitude lookup above.
+opens where you left it, and goes nowhere at all.
 
 ## In scope
 
