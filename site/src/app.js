@@ -16,7 +16,7 @@ import {
   buildSkyVectors, smoothAngle, buildMilkyWay, buildBodies, altAzToVector,
   equatorialToVector,
   screenToVector, focalLength, vectorToAltAz,
-  clampAim, figureCentre, belowHorizonWay,
+  clampAim, figureCentre, belowHorizonWay, projectToScreen,
 } from './skyview.js';
 // Site chrome, not app: mounts only on evomedia.net and no-ops anywhere else.
 // Delete this import and evomedia-chrome.js to strip the branding entirely.
@@ -1872,17 +1872,25 @@ function refreshSkyVectors() {
     });
   }
   if (issSamples) {
-    // Re-laid from the samples rather than re-fetched: the geometry depends on
-    // the time and the place, the samples do not.
     skyTracks.push({
-      points: orbitLookAngles(issSamples,
-        { lat: site.lat, lon: site.lon, heightKm: (site.altitude || 0) / 1000 },
-        when).map((p) => ({ v: altAzToVector(p.alt, p.az), up: p.up })),
+      points: issTrackPoints(when),
       ...TRACK_STYLE.iss,
       label: 'ISS',
     });
   }
   updateLegend();
+}
+
+/**
+ * The station's path, for one instant.
+ *
+ * Re-laid from the samples rather than re-fetched: the geometry depends on
+ * the time and the place, the samples do not.
+ */
+function issTrackPoints(when) {
+  return orbitLookAngles(issSamples,
+    { lat: site.lat, lon: site.lon, heightKm: (site.altitude || 0) / 1000 },
+    when).map((p) => ({ v: altAzToVector(p.alt, p.az), up: p.up }));
 }
 
 /**
@@ -3659,10 +3667,67 @@ setInterval(() => {
   drawLiveSky();
 }, 20000);
 
+// THE VIEW GOES WITH THE STATION. "whenever you jump to the ISS, the screen
+// stops and you can see it traveling across the dotted line": the jump aimed
+// at where it was, and it walked off the edge from there. While it is the
+// target it keeps its place on the screen and the sky moves behind it.
+//
+// THE HAND STILL WINS. Nothing here runs during a drag, a hold, a coast, a
+// pinch or a glide. When one of those ends with the station still on screen,
+// it is held where the hand left it; when it ends with the station off the
+// edge, someone is looking at something else, and the view stays put until
+// the station is brought back into it. In Auto Mode the phone does the aiming.
+const ISS_CENTRED_DEG = 1.5;   // this close to the middle is the middle
+let issSeat = null;            // { dir, quat }: its place on screen, and the view that set it
+
+/** Turn the view so the station keeps its place. True if the view moved. */
+function rideIss() {
+  if (!handSteering()) { issSeat = null; return false; }
+  if (glide || fling || hold || drag || pinch) return false;
+  const look = issNow();
+  if (!look) return false;
+  const v = altAzToVector(look.alt, look.az);
+  const basis = aimBasis();
+  const c = $('liveSky');
+  const focal = focalLength(c.width, skyFov);
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  if (!issSeat || issSeat.quat !== skyQuat) {
+    // Something else moved the view since: see where that left the station.
+    const at = projectToScreen(v, basis, focal);
+    const inView = at && Math.abs(at.x) < c.width / 2 && Math.abs(at.y) < c.height / 2;
+    const centred = at && Math.hypot(at.x, at.y) < focal * Math.tan(ISS_CENTRED_DEG * Math.PI / 180);
+    issSeat = {
+      quat: skyQuat,
+      dir: !inView ? null
+        : centred ? [0, 1, 0] : [dot(v, basis.right), dot(v, basis.forward), dot(v, basis.up)],
+    };
+  }
+  if (!issSeat.dir) return false;
+  const q = quat.aimLevel(v, issSeat.dir, skyQuat, handFloor(), AIM_MAX_ALT);
+  if (!q) return false;
+  // Under two pixels is not worth painting the whole sky for: low down the
+  // station needs a few redraws a second, overhead it needs them all.
+  if (Math.acos(Math.min(1, dot(quat.basisOf(q).forward, basis.forward))) * focal < 2) return false;
+  setQuat(q);
+  issSeat.quat = skyQuat;
+  return true;
+}
+
+/** Ride, and redraw: the path is re-laid too, so the station stays on it. */
+function followIss(always) {
+  if (!skyOn || guideTarget !== 'iss' || !issOn || document.hidden) return;
+  if (!rideIss() && !always) return;
+  const track = issSamples && site && skyTracks.find((t) => t.label === 'ISS');
+  if (track) track.points = issTrackPoints(appTime());
+  if (always) updateSkyMode();
+  drawLiveSky();
+}
+
 // The station crosses the whole sky in minutes, so a target locked to it needs
 // recomputing orders of magnitude more often than the stars do. Only while it
 // is actually the target -- this is a redraw, and the rest of the time the
-// twenty-second timer above is the right rate.
-setInterval(() => {
-  if (skyOn && guideTarget === 'iss' && issOn) { updateSkyMode(); drawLiveSky(); }
-}, 1000);
+// twenty-second timer above is the right rate. The words follow once a
+// second; the picture moves smoothly, unless the device asks for less motion,
+// when it steps once a second as well.
+setInterval(() => followIss(true), 1000);
+setInterval(() => { if (!wantsStill()) followIss(false); }, 50);

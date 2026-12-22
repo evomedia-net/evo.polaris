@@ -103,6 +103,17 @@ test('tracking redraws far more often than the stars do', () => {
   // A one-second tick, and only while the station is the target: the sky's own
   // twenty-second timer is far too slow for something crossing it in minutes,
   // and running at 1 Hz the rest of the time would be wasted battery.
-  assert.match(appJs, /guideTarget === 'iss' && issOn[\s\S]{0,60}\}, 1000\);/,
-    'there must be a 1s redraw gated on the station being the target');
+  assert.match(appJs, /function followIss\(always\) \{\s+if \(!skyOn \|\| guideTarget !== 'iss' \|\| !issOn/,
+    'the redraw must be gated on the station being the target');
+  assert.match(appJs, /setInterval\(\(\) => followIss\(true\), 1000\);/, 'and run once a second');
+});
+
+test('the view travels with the station, and a hand on the sky beats it', () => {
+  const ride = appJs.slice(appJs.indexOf('function rideIss()'), appJs.indexOf('function followIss('));
+  assert.match(ride, /if \(!handSteering\(\)\)/, 'in Auto Mode the phone does the aiming');
+  assert.match(ride, /if \(glide \|\| fling \|\| hold \|\| drag \|\| pinch\) return false;/,
+    'nothing the hand started may be fought over');
+  assert.match(ride, /quat\.aimLevel\(v, issSeat\.dir, skyQuat, handFloor\(\), AIM_MAX_ALT\)/,
+    'the station keeps its place on the screen');
+  assert.match(appJs, /if \(!wantsStill\(\)\) followIss\(false\);/, 'reduced motion steps once a second');
 });

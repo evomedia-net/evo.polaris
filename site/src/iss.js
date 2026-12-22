@@ -278,15 +278,24 @@ export function issLookAt(samples, observer, when = new Date()) {
 /**
  * The circle those samples lie on, as Earth-fixed points for one instant.
  *
+ * With an `observer`, the loop is cut on the far side, so its middle point is
+ * the one closest to them. That point only moves sideways as the Earth turns,
+ * never along the line, which is what lets the dashes be measured from it.
+ *
  * @returns {number[][]} ECEF positions, km, closed loop
  */
-export function orbitPath(samples, when = new Date(), count = 180) {
+export function orbitPath(samples, when = new Date(), count = 180, observer = null) {
   if (!samples || samples.length < 3) return [];
   const { u, w, radius } = fitOrbit(samples);
   const thetaNow = gmstHours(julianDay(when)) * 15 * DEG;
+  let start = 0;
+  if (observer) {
+    const o = spinZ(geodeticToEcef(observer.lat, observer.lon, observer.heightKm || 0), thetaNow);
+    start = Math.atan2(dot3(o, w), dot3(o, u)) - Math.PI;
+  }
   const out = [];
   for (let i = 0; i <= count; i++) {
-    const a = (i / count) * 2 * Math.PI;
+    const a = start + (i / count) * 2 * Math.PI;
     const ca = Math.cos(a), sa = Math.sin(a);
     const p = [
       radius * (ca * u[0] + sa * w[0]),
@@ -300,7 +309,7 @@ export function orbitPath(samples, when = new Date(), count = 180) {
 
 /** The orbit as look angles from one place: what to draw. */
 export function orbitLookAngles(samples, observer, when = new Date()) {
-  return orbitPath(samples, when).map((p) => {
+  return orbitPath(samples, when, 180, observer).map((p) => {
     const l = lookAnglesEcef(observer, p);
     return { alt: l.alt, az: l.az, up: l.alt > 0 };
   });

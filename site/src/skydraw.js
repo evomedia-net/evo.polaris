@@ -69,6 +69,24 @@ export const SUN_MIN_ALT = -0.8;
  * @param {boolean} [o.night]
  * @returns {{aimedAlt:number, aimedAz:number, targetOnScreen:boolean}}
  */
+/** One dash unit, as an angle, at the field the sky view opens at. */
+const DASH_UNIT = Math.tan(10 * Math.PI / 180) / 360;
+
+/**
+ * How much sky one unit of a dash pattern covers, in radians.
+ *
+ * A unit is one pixel on a 720-wide canvas. Following the zoom exactly would
+ * slide every dash along its path while the view zooms, so the angle only
+ * ever changes by doubling or halving: between those steps the dashes stay on
+ * their patch of sky, and at a step the new ones start where old ones did.
+ * It is rounded UP, so a dash is never noticeably shorter than its style
+ * says (a short one reads as a block) and at most about twice as long. The
+ * small slack keeps the opening field and the widest ones off a step's edge.
+ */
+export function dashUnit(scale, focal) {
+  return DASH_UNIT * 2 ** Math.ceil(Math.log2(scale / focal / DASH_UNIT) - 0.05);
+}
+
 /**
  * Which way the lit side points, ON SCREEN, in radians.
  *
@@ -960,6 +978,40 @@ export function drawStation(ctx, x, y, s, colour, filled) {
 /** How strongly a path is drawn where it runs below the horizon (#202). */
 export const BELOW_HORIZON_ALPHA = 0.55;
 
+/** The angle between two unit vectors, accurate for very small ones too. */
+function angleBetween(a, b) {
+  return 2 * Math.asin(Math.min(1, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 2));
+}
+
+// A great circle projects to a straight line, but not evenly: the same angle
+// covers more pixels towards the edge. These two convert between the angle
+// from `a` along a segment `turn` long and the fraction of the way across its
+// projected line, using the depths projectToScreen returns.
+function angleAt(f, turn, a, b) {
+  return Math.atan2(f * a.depth * Math.sin(turn),
+    (1 - f) * b.depth + f * a.depth * Math.cos(turn));
+}
+
+function pointAt(angle, turn, a, b) {
+  const nb = Math.sin(angle) * b.depth;
+  const f = nb / (Math.sin(turn - angle) * a.depth + nb);
+  return [a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f];
+}
+
+/** The part of a line inside a box, as two fractions of it, or null. */
+function clipSegment(a, b, left, top, right, bottom) {
+  let f0 = 0, f1 = 1;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  for (const [d, room] of [
+    [-dx, a.x - left], [dx, right - a.x], [-dy, a.y - top], [dy, bottom - a.y],
+  ]) {
+    if (d === 0) { if (room < 0) return null; continue; }
+    const f = room / d;
+    if (d < 0) f0 = Math.max(f0, f); else f1 = Math.min(f1, f);
+  }
+  return f0 < f1 ? [f0, f1] : null;
+}
+
 export function drawTrack(ctx, track, basis, focal, cx, cy, w, h, night,
                           placed = [], spoken = new Set()) {
   const { points, colour, label, width = 1.6, dash = [7, 6] } = track;
@@ -967,60 +1019,88 @@ export function drawTrack(ctx, track, basis, focal, cx, cy, w, h, night,
 
   const ink = night ? (track.nightColour || '#8b0000') : colour;
   ctx.save();
-  // THE DASH SCALES WITH THE CANVAS, LIKE THE LINE IT IS MADE OF.
-  //
-  // The width was scaled here and the dash was not, so on a phone -- where the
-  // backing store is two or three times 720 wide -- the stroke got thicker
-  // while each dash stayed the same few pixels long. The ratio collapsed and
-  // the dashes stopped reading as a broken line and started reading as a row
-  // of blocks. Scaling both keeps a dash a dash at every size.
+  // THE DASH SCALES WITH THE CANVAS, LIKE THE LINE IT IS MADE OF. The width
+  // was once scaled here and the dash was not, so on a phone -- where the
+  // backing store is two or three times 720 wide -- a broken line turned into
+  // a row of blocks. dashUnit() carries the same scale, as an angle.
   const scale = w / 720;
-  ctx.setLineDash(dash.map((d) => d * scale));
+  ctx.setLineDash([]);
   ctx.lineWidth = Math.max(1, width * scale);
   ctx.strokeStyle = ink;
 
-  // ONE STROKE PER RUN, OR THE DASHES VANISH (#207). Each pair of samples
-  // was stroked on its own, and a dash pattern starts again at the start of
-  // every stroke -- so wherever a segment (two degrees, for the ISS) came out
-  // shorter than one dash, every segment was all dash and no gap: "iss line
-  // is no longer dashed", seen once #202 made the path bright enough to
-  // notice. A run is every consecutive segment on the same side of the
-  // horizon, drawn as one polyline so the pattern flows along the whole of
-  // it; a new run starts only where the path crosses the horizon or leaves
-  // the projection.
+  // THE DASHES ARE PLACED ON THE SKY, NOT ON THE SCREEN. The canvas's own
+  // dash pattern is measured in pixels from wherever the stroke begins, and
+  // here that was the first sample in front of the viewer: far off the edge,
+  // and moving by thousands of pixels as the view turned. Every dash slid
+  // along its line with each small scroll, and in Auto Mode with every
+  // tremor of the hand. So each dash is a fixed stretch of the path itself,
+  // measured as an angle from the path's middle sample, and it turns with
+  // the sky like everything else in the picture.
+  //
+  // The middle sample is the anchor because it is the one that holds still
+  // when the path is rebuilt on the timer: for a planet and the Moon it is
+  // where the body is now, for the ISS the closest point of its orbit
+  // (orbitLookAngles). The ends move.
+  const unit = dashUnit(scale, focal);
+  const on = dash[0] * unit, period = (dash[0] + dash[1]) * unit;
+  const mid = Math.floor(points.length / 2);
+  const along = new Array(points.length).fill(0);
+  for (let i = mid + 1; i < points.length; i++) {
+    along[i] = along[i - 1] + angleBetween(points[i - 1].v, points[i].v);
+  }
+  for (let i = mid - 1; i >= 0; i--) {
+    along[i] = along[i + 1] - angleBetween(points[i].v, points[i + 1].v);
+  }
+
+  // ONE STROKE PER RUN: every consecutive segment on the same side of the
+  // horizon. A dash that spans two segments is one line through both, so it
+  // never breaks where the samples happen to fall (#207).
   //
   // Below the horizon it stays drawn, but fainter: it is where the thing is
   // going to come up from, not where it can be seen. FAINTER, NOT GONE
   // (#202): BELOW_HORIZON_ALPHA keeps every path's own colour at 3:1 or
   // better (WCAG 1.4.11), still plainly dimmer than the 0.85 above it.
-  let run = [];
   let runUp = null;
+  let pen = null;                       // how far along the path the pen is
   const flush = () => {
-    if (run.length >= 2) {
+    if (runUp !== null) {
       ctx.globalAlpha = runUp ? 0.85 : BELOW_HORIZON_ALPHA;
-      ctx.beginPath();
-      ctx.moveTo(run[0][0], run[0][1]);
-      for (let i = 1; i < run.length; i++) ctx.lineTo(run[i][0], run[i][1]);
       ctx.stroke();
     }
-    run = [];
     runUp = null;
+    pen = null;
   };
-  let prev = null, prevUp = true;
+  // Dashes off the edge are not worked out, let alone drawn: zoomed in on a
+  // galaxy, one segment can be thousands of dashes long.
+  const pad = ctx.lineWidth * 2;
+  let prev = null;
   const seen = [];
-  for (const p of points) {
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i];
     const q = projectToScreen(p.v, basis, focal);
     if (!q) { flush(); prev = null; continue; }
-    const x = cx + q.x, y = cy + q.y;
+    const here = { x: cx + q.x, y: cy + q.y, depth: q.depth, up: p.up };
     if (prev) {
-      const up = p.up && prevUp;
-      if (runUp !== null && up !== runUp) flush();
-      if (run.length === 0) run.push(prev);
-      runUp = up;
-      run.push([x, y]);
+      const up = p.up && prev.up;
+      if (up !== runUp) { flush(); runUp = up; ctx.beginPath(); }
+      const inView = clipSegment(prev, here, -pad, -pad, w + pad, h + pad);
+      const turn = along[i] - along[i - 1];
+      if (inView && turn > 0) {
+        const start = along[i - 1];
+        const from = inView[0] > 0 ? start + angleAt(inView[0], turn, prev, here) : start;
+        const to = inView[1] < 1 ? start + angleAt(inView[1], turn, prev, here) : along[i];
+        for (let k = Math.floor(from / period); k * period < to; k++) {
+          const s0 = Math.max(from, k * period);
+          const s1 = Math.min(to, k * period + on);
+          if (s1 <= s0) continue;
+          if (pen !== s0) ctx.moveTo(...pointAt(s0 - start, turn, prev, here));
+          ctx.lineTo(...pointAt(s1 - start, turn, prev, here));
+          pen = s1;
+        }
+      }
     }
-    prev = [x, y]; prevUp = p.up;
-    if (p.up && x > 0 && x < w && y > 0 && y < h) seen.push([x, y]);
+    prev = here;
+    if (p.up && here.x > 0 && here.x < w && here.y > 0 && here.y < h) seen.push([here.x, here.y]);
   }
   flush();
 
@@ -1030,7 +1110,6 @@ export function drawTrack(ctx, track, basis, focal, cx, cy, w, h, night,
   // whenever the body is NOT on screen -- set, or off the edge -- which is
   // the question track labels exist to answer: which dashed line is this?
   if (label && seen.length && !spoken.has(label)) {
-    ctx.setLineDash([]);
     ctx.globalAlpha = 0.9;
     ctx.fillStyle = ink;
     const fontPx = Math.round(Math.min(w, h) / 38);

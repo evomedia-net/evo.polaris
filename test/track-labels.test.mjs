@@ -4,7 +4,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawTrack, drawSkyView } from '../site/src/skydraw.js';
+import { drawTrack, drawSkyView, dashUnit } from '../site/src/skydraw.js';
 import { basisFromAim, focalLength, altAzToVector } from '../site/src/skyview.js';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -224,15 +224,13 @@ test('the dash scales with the canvas, like the line it is made of', () => {
   // The width was scaled and the dash was not, so on a phone -- two or three
   // times 720 wide -- the stroke thickened while each dash stayed the same few
   // pixels long, and a broken line turned into a row of blocks.
-  const small = recordingCtx();
-  drawTrack(small, { ...trackAcrossView(10), dash: [10, 8] },
-    BASIS, FOCAL, CX, CY, 720, 480, false);
-  const big = recordingCtx();
-  drawTrack(big, { ...trackAcrossView(10), dash: [10, 8] },
-    BASIS, focalLength(2160, 65), 1080, 720, 2160, 1440, false);
-  assert.deepEqual(small.dashes[0], [10, 8], 'at 720 wide the dash is itself');
-  assert.deepEqual(big.dashes[0], [30, 24],
-    'at three times the width the dash must be three times as long');
+  //
+  // The dashes are placed as angles now (path-dashes.test.mjs), so what is
+  // asserted is the size the angle comes to on each canvas.
+  const small = dashUnit(1, focalLength(720, 20)) * focalLength(720, 20);
+  const big = dashUnit(3, focalLength(2160, 20)) * focalLength(2160, 20);
+  assert.ok(Math.abs(small - 1) < 0.01, `at 720 wide a unit is one pixel, not ${small}`);
+  assert.ok(Math.abs(big - 3) < 0.01, `at three times the width it is three, not ${big}`);
 });
 
 test('every dash is long enough to read as a line, not a block', () => {

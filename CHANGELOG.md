@@ -8,6 +8,14 @@ and the release moves them under its version.
 
 ## Unreleased
 
+### Changed
+
+- **sky:** after jumping to the ISS the view travels with it, so it stays on screen along its whole path; pan it off the edge and the view stops following (#NNN)
+
+### Fixed
+
+- **sky:** the dashed paths of the ISS, the planets and the Moon hold still: each dash is fixed to its stretch of sky, instead of sliding along the line whenever the view moved (#NNN)
+
 ## v0.0.1.0.76 - 2026-12-08
 
 ### Changed
