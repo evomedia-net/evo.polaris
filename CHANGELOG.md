@@ -8,6 +8,8 @@ and the release moves them under its version.
 
 ## Unreleased
 
+## v0.0.1.0.77 - 2026-12-25
+
 ### Changed
 
 - **sky:** after jumping to the ISS the view travels with it, so it stays on screen along its whole path; pan it off the edge and the view stops following ([#308](https://github.com/evomedia-net/evo.polaris/pull/308))
